@@ -15,6 +15,7 @@ class Channel:
     WECHAT = "微信"
     ALIPAY = "支付宝"
     CAMPUS = "校园卡"
+    DOUYIN = "抖音"
 
 
 class Direction:

@@ -219,7 +219,12 @@ def pair_refunds(txns) -> int:
             )
             same_merchant = bool(c_name) and c_name == (r.counterparty or "").strip()
             within_week = abs((r.time - c.time).days) <= 7
+            # 退款只可能发生在买东西之后；先买后退、再买一次时，
+            # 不限定先后会把退款配给后面那笔（抖音 11-08 的两笔 309 就是这种情况）
+            after_purchase = c.time <= r.time
             if not (name_hit or (same_merchant and within_week)):
+                continue
+            if not after_purchase:
                 continue
             score = (1 if name_hit else 0, -abs((r.time - c.time).total_seconds()))
             if best_score is None or score > best_score:

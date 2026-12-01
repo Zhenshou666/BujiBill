@@ -256,7 +256,7 @@ def page_welcome() -> None:
     st.markdown("### 🧾 先放一份账单进来吧")
     st.caption("放一次就好，以后每次打开都能直接看～")
 
-    with st.expander("第一次用？三种账单怎么导", expanded=True):
+    with st.expander("第一次用？账单怎么导", expanded=True):
         # 原来三列并排，每列才两百多像素，「下载账单」都会被拆行；改成两列 + 一行提示
         # 三列太窄（「下载账单」会被拆行），改成两列 + 一行提示。
         # 每段之间用空行分隔，单换行在 markdown 里不生效。

@@ -12,6 +12,8 @@ ADAPTERS: dict[str, type[BillAdapter]] = {
     Channel.WECHAT: WechatAdapter,
     Channel.ALIPAY: AlipayAdapter,
     Channel.CAMPUS: CampusAdapter,
+    # 抖音暂不接入：导出的 PDF 只有「优惠前」金额，没有实付，见 README
+    # Channel.DOUYIN: DouyinAdapter,
 }
 
 CHANNELS = list(ADAPTERS.keys())
