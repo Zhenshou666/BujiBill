@@ -207,7 +207,7 @@ def ingest(raw: bytes, filename: str, channel: str):
     if channel == Channel.DOUYIN:
         # 抖音流水记的是优惠前金额，和实际支付对不上（实测单笔差 2~46 元）
         warns.insert(0, (
-            "抖音账单的金额是「优惠前」，和实付会差一点 —— 这批已经导进来了，"
+            "抖音账单的金额是「优惠前」，和实付会差一点 —— 这批已经导入好了，"
             "要精确的话在「明细 → 有记录记错了」里逐笔改金额。"
         ))
     added, skipped = store.save(txns, current_db())
@@ -262,7 +262,7 @@ def page_welcome() -> None:
     st.markdown("### 🧾 先放一份账单进来吧")
     st.caption("放一次就好，以后每次打开都能直接看～")
 
-    with st.expander("第一次用？账单怎么导", expanded=True):
+    with st.expander("第一次用？账单怎么导入", expanded=True):
         # 四个渠道各占一格、各有一个边框：之前是两列硬塞，右列的校园卡提示
         # 紧贴着支付宝那一块，看着像「校园卡是支付宝导出的」。
         c1, c2 = st.columns(2)
@@ -286,7 +286,7 @@ def page_welcome() -> None:
             st.caption("到「校园卡」页复制脚本 → 跑完拿到 CSV → 拖进来")
 
         # 放在卡片外面：四张卡片内容行数一致，高度才会齐
-        st.caption("⚠️ 抖音那份流水记的是**优惠前**金额，和实付有差，导进来后能在明细页逐笔改")
+        st.caption("⚠️ 抖音那份流水记的是**优惠前**金额，和实付有差，导入后能在明细页逐笔改")
 
     targets = render_uploader("welcome_upload", "welcome_auto", "welcome")
     if st.button("看看我的账", type="primary", key="welcome_go"):
@@ -358,7 +358,7 @@ with st.sidebar:
 
     # ------------------------------------------------ 多用户（账本）
     if SHARE_MODE:
-        st.caption("你的账本是空的，导一份自己的账单就能用～退出后自动清空")
+        st.caption("你的账本是空的，导入一份自己的账单就能用～退出后自动清空")
     else:
         users = store.list_profiles()
         if st.session_state.get("profile") not in users:
@@ -575,8 +575,8 @@ with tab_import:
     )
     st.caption(
         "⚠️ **抖音那份流水记的是优惠前金额** —— 实付多少要看你当时用的券和立减，每笔都不太一样，"
-        "文件里也没有优惠字段，我没法替你算。导进来之后，在「明细 → 有记录记错了」里能逐笔改金额；"
-        "不想一笔笔核也行：整月都不导，按抖音账单页顶部的月度支出「补记一笔」，那个数本来就是实付～"
+        "文件里也没有优惠字段，我没法替你算。导入之后，在「明细 → 有记录记错了」里能逐笔改金额；"
+        "不想一笔笔核也行：整月都不导入，按抖音账单页顶部的月度支出「补记一笔」，那个数本来就是实付～"
     )
 
     targets = render_uploader("tab_upload", "tab_auto", "tab")
@@ -659,7 +659,7 @@ with tab_overview:
             # 收入只导了一部分时，差额会是负数，写「还剩」容易被读成「超支了」
             c3.metric(
                 "⚖️ 收支差额", money(income_sum - consume_sum),
-                help="收到的减去花掉的。负数通常是这个月收入没导全，不代表超支",
+                help="收到的减去花掉的。负数通常是这个月收入没导入全，不代表超支",
             )
         # 只看「支出」侧的非消费记录，这样和左边「真实消费支出」口径一致。
         # 原写法右侧表格用 kind != NORMAL（含收入侧）、标题却用支出侧，两处金额对不上。
@@ -1025,7 +1025,7 @@ with tab_detail:
 
         # -------------------------------------------------- 手动补记
         with st.expander("＋ 补记一笔"):
-            st.caption("现金、转账、临时垫付这些导不进账单的，可以在这儿手动记～")
+            st.caption("现金、转账、临时垫付这些账单里没有的，可以在这儿手动记～")
             a1, a2, a3 = st.columns([1.1, 1, 1])
             add_date = a1.date_input(
                 "日期", value=df["ts"].max().date(),
@@ -1248,7 +1248,7 @@ with tab_campus:
                 file_name="campus_grab.js",
                 mime="text/javascript",
             )
-        st.info("想多导几个月？把页面上的「本月」换成更早的月份，再跑一遍就好～")
+        st.info("想多导入几个月？把页面上的「本月」换成更早的月份，再跑一遍就好～")
 
     with right:
         st.markdown("**第 3 步 · 把下载的 CSV 拖进来**")
