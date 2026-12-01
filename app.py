@@ -263,29 +263,30 @@ def page_welcome() -> None:
     st.caption("放一次就好，以后每次打开都能直接看～")
 
     with st.expander("第一次用？账单怎么导", expanded=True):
-        # 原来三列并排，每列才两百多像素，「下载账单」都会被拆行；改成两列 + 一行提示
-        # 三列太窄（「下载账单」会被拆行），改成两列 + 一行提示。
-        # 每段之间用空行分隔，单换行在 markdown 里不生效。
+        # 四个渠道各占一格、各有一个边框：之前是两列硬塞，右列的校园卡提示
+        # 紧贴着支付宝那一块，看着像「校园卡是支付宝导出的」。
         c1, c2 = st.columns(2)
-        c1.markdown(
-            "**微信**\n\n"
-            "我 → 服务 → 钱包 → 账单 → 右上角「…」→ 下载账单\n\n"
-            "接收方式选「微信」或「邮箱」，一天内到～"
-        )
-        c2.markdown(
-            "**支付宝**\n\n"
-            "① 我的 → 账单 → 右上角「…」→ 开具交易流水证明\n\n"
-            "接收方式选「支付宝」或「邮箱」，几分钟就到\n\n"
-            "② 或用「记账本」小程序：账单导出 → 申请 → 邮箱收"
-        )
+        with c1, st.container(border=True):
+            st.markdown("**💬 微信**")
+            st.markdown("我 → 服务 → 钱包 → 账单 → 右上角「…」→ 下载账单")
+            st.caption("接收方式选「微信」或「邮箱」，一天内到～")
+        with c2, st.container(border=True):
+            st.markdown("**🔵 支付宝**")
+            st.markdown("我的 → 账单 → 右上角「…」→ 开具交易流水证明")
+            st.caption("也可以用「记账本」小程序：账单导出 → 申请 → 邮箱收")
+
         c3, c4 = st.columns(2)
-        c3.markdown(
-            "**抖音**\n\n"
-            "我 → 右上角「≡」→ 我的钱包 → 账单 → 右上角「…」→ 下载账单\n\n"
-            "填个邮箱，会收到一份 **PDF**（`dy_` 开头），直接拖进来就行"
-        )
-        c3.caption("⚠️ 抖音这份流水记的是**优惠前**金额，和实付有差，导进来后可以逐笔改")
-        c4.caption("🎓 校园一卡通没有导出按钮，要在浏览器里跑一小段脚本，具体到「校园卡」页再看看～")
+        with c3, st.container(border=True):
+            st.markdown("**🎵 抖音**")
+            st.markdown("我 → 右上角「≡」→ 我的钱包 → 账单 → 右上角「…」→ 下载账单")
+            st.caption("邮箱收到一份 PDF（`dy_` 开头），直接拖进来就行")
+        with c4, st.container(border=True):
+            st.markdown("**🎓 校园一卡通**")
+            st.markdown("没有导出按钮，要在浏览器里跑一小段脚本")
+            st.caption("到「校园卡」页复制脚本 → 跑完拿到 CSV → 拖进来")
+
+        # 放在卡片外面：四张卡片内容行数一致，高度才会齐
+        st.caption("⚠️ 抖音那份流水记的是**优惠前**金额，和实付有差，导进来后能在明细页逐笔改")
 
     targets = render_uploader("welcome_upload", "welcome_auto", "welcome")
     if st.button("看看我的账", type="primary", key="welcome_go"):
@@ -515,7 +516,7 @@ with st.sidebar:
     total = store.count(current_db())
     st.metric(f"「{current_user()}」已经记了", f"{total} 笔")
     st.divider()
-    st.markdown("**它认得这三家的账单**")
+    st.markdown("**它认得这几家的账单**")
     _icons = {
         "微信": '<img src="https://cdn.simpleicons.org/wechat/07C160" onerror="this.remove()">',
         "支付宝": '<img src="https://cdn.simpleicons.org/alipay/1677FF" onerror="this.remove()">',
@@ -569,8 +570,13 @@ tab_overview, tab_trend, tab_category, tab_detail, tab_import, tab_campus = st.t
 with tab_import:
     st.subheader("📥 再放一份账单")
     st.markdown(
-        "微信、支付宝、抖音导出的账单，还有校园一卡通导出的表格，都能放进来～ "
+        "微信、支付宝、抖音的账单（抖音是 PDF），校园一卡通的流水，都能放进来～ "
         "同一份重复放也不会翻倍，存过的我会自己跳过。"
+    )
+    st.caption(
+        "⚠️ **抖音那份流水记的是优惠前金额**，和实际支付会有差（实测单笔差 2～46 元），"
+        "而且文件里没有优惠字段、没法自动换算。导进来之后可以在「明细 → 有记录记错了」"
+        "里逐笔改金额；嫌麻烦就别导抖音，直接按抖音账单页顶部的月度支出「补记一笔」，数字反而准。"
     )
 
     targets = render_uploader("tab_upload", "tab_auto", "tab")
