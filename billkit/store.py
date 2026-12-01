@@ -321,6 +321,28 @@ def set_category(uid: str, category: str, db_path: Path | str = DB_PATH) -> int:
         return cur.rowcount
 
 
+def set_amount(uid: str, amount: float, db_path: Path | str = DB_PATH) -> int:
+    """改某一条记录的金额（按 uid 精确定位）。
+
+    用得上它的场景：账单本身记错了；或者抖音导出的流水只有「优惠前」金额，
+    导进来之后要按实付改一下。uid 是用原始金额算出来的，改金额不动 uid，
+    所以下次再导同一份账单依然会被判成重复、不会翻倍。
+    """
+    uid = (uid or "").strip()
+    try:
+        value = float(amount)
+    except (TypeError, ValueError):
+        return 0
+    if not uid or value <= 0:
+        return 0
+    with closing(connect(db_path)) as conn:
+        cur = conn.execute(
+            "UPDATE transactions SET amount = ? WHERE uid = ?", (round(value, 2), uid)
+        )
+        conn.commit()
+        return cur.rowcount
+
+
 def set_category_by_merchant(
     merchant: str, category: str, direction: str | None = None,
     db_path: Path | str = DB_PATH,

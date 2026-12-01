@@ -24,7 +24,7 @@ import plotly.graph_objects as go
 from pandas.api.types import is_numeric_dtype
 import streamlit as st
 
-from billkit import ADAPTERS, CAMPUS_LOGIN_URL, CHANNELS, Kind, detect_channel, store
+from billkit import ADAPTERS, CAMPUS_LOGIN_URL, CHANNELS, Channel, Kind, detect_channel, store
 from billkit import insights
 from billkit.adapters.campus import CampusAdapter
 from billkit.classify import add_rule, load_rules
@@ -204,6 +204,12 @@ def split(df: pd.DataFrame):
 def ingest(raw: bytes, filename: str, channel: str):
     adapter = ADAPTERS[channel]()
     txns, warns = adapter.parse(raw, source_file=filename)
+    if channel == Channel.DOUYIN:
+        # 抖音流水记的是优惠前金额，和实际支付对不上（实测单笔差 2~46 元）
+        warns.insert(0, (
+            "抖音账单的金额是「优惠前」，和实付会差一点 —— 这批已经导进来了，"
+            "要精确的话在「明细 → 有记录记错了」里逐笔改金额。"
+        ))
     added, skipped = store.save(txns, current_db())
     return txns, added, skipped, warns
 
@@ -212,7 +218,7 @@ def render_uploader(widget_key: str, auto_key: str, select_prefix: str):
     """上传框 + 渠道识别，返回 [(文件名, 渠道, 原始字节)]。"""
     uploads = st.file_uploader(
         "把账单文件拖进来就好，一次选好几个也行",
-        type=["csv", "xlsx", "xls"],
+        type=["csv", "xlsx", "xls", "pdf"],
         accept_multiple_files=True,
         key=widget_key,
     )
@@ -272,7 +278,14 @@ def page_welcome() -> None:
             "接收方式选「支付宝」或「邮箱」，几分钟就到\n\n"
             "② 或用「记账本」小程序：账单导出 → 申请 → 邮箱收"
         )
-        st.caption("🎓 校园一卡通没有导出按钮，要在浏览器里跑一小段脚本，具体到「校园卡」页再看看～")
+        c3, c4 = st.columns(2)
+        c3.markdown(
+            "**抖音**\n\n"
+            "我 → 右上角「≡」→ 我的钱包 → 账单 → 右上角「…」→ 下载账单\n\n"
+            "填个邮箱，会收到一份 **PDF**（`dy_` 开头），直接拖进来就行"
+        )
+        c3.caption("⚠️ 抖音这份流水记的是**优惠前**金额，和实付有差，导进来后可以逐笔改")
+        c4.caption("🎓 校园一卡通没有导出按钮，要在浏览器里跑一小段脚本，具体到「校园卡」页再看看～")
 
     targets = render_uploader("welcome_upload", "welcome_auto", "welcome")
     if st.button("看看我的账", type="primary", key="welcome_go"):
@@ -340,7 +353,7 @@ def to_csv_bytes(df: pd.DataFrame) -> bytes:
 
 with st.sidebar:
     st.markdown("### 📔 不记账本")
-    st.caption("微信 · 支付宝 · 校园卡")
+    st.caption("微信 · 支付宝 · 校园卡 · 抖音")
 
     # ------------------------------------------------ 多用户（账本）
     if SHARE_MODE:
@@ -507,6 +520,7 @@ with st.sidebar:
         "微信": '<img src="https://cdn.simpleicons.org/wechat/07C160" onerror="this.remove()">',
         "支付宝": '<img src="https://cdn.simpleicons.org/alipay/1677FF" onerror="this.remove()">',
         "校园卡": '<span class="mark">💳</span>',
+        "抖音": '<img src="https://cdn.simpleicons.org/tiktok/FE2C55" onerror="this.remove()">',
     }
     for ch in CHANNELS:
         st.markdown(
@@ -555,7 +569,7 @@ tab_overview, tab_trend, tab_category, tab_detail, tab_import, tab_campus = st.t
 with tab_import:
     st.subheader("📥 再放一份账单")
     st.markdown(
-        "微信、支付宝导出的账单，还有校园一卡通导出的表格，都能放进来～ "
+        "微信、支付宝、抖音导出的账单，还有校园一卡通导出的表格，都能放进来～ "
         "同一份重复放也不会翻倍，存过的我会自己跳过。"
     )
 
@@ -1076,6 +1090,23 @@ with tab_detail:
                     index=options.index(cur_cat) if cur_cat in options else 0,
                     key="edit_cat",
                 )
+                # 金额也能改：账单记错了、或者抖音那种只有优惠前金额的，都靠它
+                m1, m2 = st.columns([1.2, 1.2])
+                amt_now = round(float(row["amount"]), 2)
+                new_amt = m1.number_input(
+                    "金额改成", min_value=0.01, value=amt_now, step=0.01,
+                    key=f"edit_amt_{picked}", format="%.2f",
+                    help="抖音导出的流水只有优惠前金额，可以按实付改这一笔",
+                )
+                if m2.button("改这一笔的金额", width="stretch", key="edit_amt_save"):
+                    if abs(new_amt - amt_now) < 0.005:
+                        st.toast("金额没变呀～")
+                    else:
+                        store.set_amount(picked, new_amt, current_db())
+                        load.clear()
+                        st.toast(f"金额改成 {money(new_amt)} 了～")
+                        st.rerun()
+
                 who_now = str(row["counterparty"] or "").strip()
                 r1, r2 = st.columns(2)
                 remember = r1.checkbox(

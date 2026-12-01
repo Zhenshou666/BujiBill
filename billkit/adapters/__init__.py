@@ -6,14 +6,15 @@ from ..models import Channel
 from .alipay import AlipayAdapter
 from .base import BillAdapter
 from .campus import CAMPUS_LOGIN_URL, CampusAdapter
+from .douyin import DouyinAdapter
 from .wechat import WechatAdapter
 
 ADAPTERS: dict[str, type[BillAdapter]] = {
     Channel.WECHAT: WechatAdapter,
     Channel.ALIPAY: AlipayAdapter,
     Channel.CAMPUS: CampusAdapter,
-    # 抖音暂不接入：导出的 PDF 只有「优惠前」金额，没有实付，见 README
-    # Channel.DOUYIN: DouyinAdapter,
+    # 抖音的 PDF 只有「优惠前」金额，导进来之后要在明细页按实付改，见 README
+    Channel.DOUYIN: DouyinAdapter,
 }
 
 CHANNELS = list(ADAPTERS.keys())
@@ -35,6 +36,9 @@ def detect_channel(filename: str) -> str | None:
         k in name for k in ("campus", "etcard", "card")
     ):
         return Channel.CAMPUS
+    # 抖音导出的是 dy_<编号>.pdf
+    if "抖音" in filename or name.startswith("dy_") or "douyin" in name:
+        return Channel.DOUYIN
     return None
 
 
