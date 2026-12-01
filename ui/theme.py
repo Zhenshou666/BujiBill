@@ -358,8 +358,12 @@ h3{ font-size:23px !important }
   font-size:13.5px; color:var(--ink-soft); line-height:1.6;
 }
 [data-testid="stFileUploaderDropzoneInstructions"]::after{
-  content:"支持 CSV / Excel，单份不超过 200MB";
+  content:"支持 CSV / Excel / PDF，单份不超过 200MB";
   font-size:12px; color:rgba(138,131,120,.9); line-height:1.6;
+}
+/* 校园卡页那个上传框只吃表格（脚本导出的 CSV），别跟着写 PDF */
+[class*="st-key-campus_drop"] [data-testid="stFileUploaderDropzoneInstructions"]::after{
+  content:"支持 CSV / Excel，单份不超过 200MB";
 }
 [data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"]{
   display:none !important;

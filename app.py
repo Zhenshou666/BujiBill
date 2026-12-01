@@ -570,13 +570,13 @@ tab_overview, tab_trend, tab_category, tab_detail, tab_import, tab_campus = st.t
 with tab_import:
     st.subheader("📥 再放一份账单")
     st.markdown(
-        "微信、支付宝、抖音的账单（抖音是 PDF），校园一卡通的流水，都能放进来～ "
+        "微信、支付宝、抖音的账单，校园一卡通的流水，都能放进来～ "
         "同一份重复放也不会翻倍，存过的我会自己跳过。"
     )
     st.caption(
-        "⚠️ **抖音那份流水记的是优惠前金额**，和实际支付会有差（实测单笔差 2～46 元），"
-        "而且文件里没有优惠字段、没法自动换算。导进来之后可以在「明细 → 有记录记错了」"
-        "里逐笔改金额；嫌麻烦就别导抖音，直接按抖音账单页顶部的月度支出「补记一笔」，数字反而准。"
+        "⚠️ **抖音那份流水记的是优惠前金额**，实付多少取决于你自己用的券和立减（每笔都不一样），"
+        "文件里又没有优惠字段，没法自动换算。导进来之后可以在「明细 → 有记录记错了」里逐笔改金额；"
+        "嫌麻烦就别导抖音，直接按抖音账单页顶部的月度支出「补记一笔」，数字反而准。"
     )
 
     targets = render_uploader("tab_upload", "tab_auto", "tab")
@@ -1252,11 +1252,12 @@ with tab_campus:
 
     with right:
         st.markdown("**第 3 步 · 把下载的 CSV 拖进来**")
-        probe = st.file_uploader(
-            "上传脚本导出的 CSV",
-            type=["csv", "xlsx", "xls"],
-            key="campus_probe",
-        )
+        with st.container(key="campus_drop"):
+            probe = st.file_uploader(
+                "上传脚本导出的 CSV",
+                type=["csv", "xlsx", "xls"],
+                key="campus_probe",
+            )
         if probe is not None:
             try:
                 txns, warns = CampusAdapter().parse(probe.getvalue(), probe.name)
